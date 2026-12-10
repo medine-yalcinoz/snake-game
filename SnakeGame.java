@@ -104,29 +104,65 @@ public class SnakeGame {
         // ========== MAIN GAME LOOP ==========
         while (!gameOver) {
             long elapsed = System.currentTimeMillis() - startTime;
-
+            // checks that the elapsed time does not exceed 10 seconds
+            if(elapsed>=TIMEOUT_MS) {
+            	gameOver=true; 
+            	break;
+            }
+            
             // Ask each alive snake whether it moves this tick and compute its next move
             for (Snake s : snakes) {
-         
+         //-2
+            	if(!s.alive) {
+            		s.willMoveThisTick=false;
+            		continue;
+            	}
+            	s.waitCounter++;
+            	if(s.waitCounter>=s.speed) {
+            		s.willMoveThisTick=true;
+            		s.waitCounter=0;
+            		
+            	
+            	
                 int[] nextStep = bfsNextStep(s);
                 if (nextStep != null) {
                 	s.direction = nextStep;
                 } else {
                     // BFS could not find a path -> snake dies
+                  s.alive=false;
+                  s.willMoveThisTick=false;
+                  removeFromGrid(s);
+                  
                   
                 }
+            }else {
+            	s.willMoveThisTick=false;
+            	
             }
-
+}//-2
+            
+            //-3
             moveAll();
             draw(elapsed);
 
             // Check if all snakes are dead
             boolean allDead = true;
+         for(Snake s: snakes) {
+        	 if(s.alive) {
+        		 allDead=false;
+        		 break;
+        	 }
+         }
+            
+            
             if (allDead) {
                 gameOver = true;
                 log("ALL SNAKES ARE DEAD! Game over.");
                 break;
             }
+            
+            
+            
 			// Pause the game loop for TICK_MS milliseconds (100 ms).
 			// This controls the game speed: without it, the loop would run
 			// thousands of times per second and the snakes would move too fast
@@ -318,18 +354,78 @@ public class SnakeGame {
      *   foodEaten - true if any snake ate the food this tick
      *   eaterSnake- reference to the snake that ate the food (or null)
      */
+    
+    
+    //1
     static void moveAll() {
         // Step 1: compute new head positions
         int[][] newHeads = new int[snakes.size()][];
-
+        for(int i=0;i<snakes.size();i++) {
+        	Snake s=snakes.get(i);
+        	if(s.alive&&s.willMoveThisTick) {
+        		int newx=s.head()[0]+ s.direction[0];
+        		int newy=s.head()[1] + s.direction[1];
+        	
+        	newHeads[i]=new int[] {newx,newy};
+        	}
+        }
+        
+//-1
         boolean[] willDie = new boolean[snakes.size()];
+        
 
         // Step 2a: other-snake collision check
+     // Step 2a: other-snake collision check
+        for (int i = 0; i < snakes.size(); i++) {
+            if (newHeads[i] == null) continue;
+
+            Snake s = snakes.get(i);
+            int nx = newHeads[i][0];
+            int ny = newHeads[i][1];
+
+            // Harita sınırları dışına çıktıysa ölür
+            if (nx < 0 || nx >= WIDTH || ny < 0 || ny >= HEIGHT) {
+                willDie[i] = true;
+                continue;
+            }
+
+            int occupantId = occupancy[nx][ny];
+            // Kare boş değilse (-1) ve kendi gövdesi değilse (s.id) başka yılana çarpmıştır -> İkisi de ölür!
+            if (occupantId != -1 && occupantId != s.id) {
+                willDie[i] = true;
+                for (int j = 0; j < snakes.size(); j++) {
+                    if (snakes.get(j).id == occupantId) {
+                        willDie[j] = true;
+                    }
+                }
+            }
+        }
         
         // Step 2b: two snakes targeting the same cell -> both die
+        for(int i=0;i<snakes.size();i++) {
+     		if
+            (newHeads[i] == null) continue;
+        	for( int j=i+1;j<snakes.size();j++) {
+        		if
+        (newHeads[j] == null) continue;
+        		
+        if (newHeads[i][0] == newHeads[j][0] && newHeads[i][1] == newHeads[j][1]) {
+            willDie[i] = true;
+            willDie[j] = true;
+        }
+        }
+        	}
         
         // Step 3: remove dead snakes from the grid
  
+        for (int i = 0; i < snakes.size(); i++) {
+            Snake s = snakes.get(i);
+            if (s.alive && willDie[i]) {
+                s.alive=false;
+                removeFromGrid(s);
+            }
+        }
+        
         // Step 4: move alive snakes
         boolean foodEaten = false;
         Snake eaterSnake = null;
@@ -360,6 +456,13 @@ public class SnakeGame {
      */
     static void removeFromGrid(Snake s) {
 
+    	for(int i =0;i<s.body.size();i++) {
+    		int[]cell=s.body.get(i);
+    		if (occupancy[cell[0]][cell[1]] == s.id) {
+            occupancy[cell[0]][cell[1]] = -1;
+        }
+    	}
+    	
     }
 
     // ==================== DRAW ====================
