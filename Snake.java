@@ -1,6 +1,7 @@
 
 /**
  * Class: Snake
+ *
  * Represents a single snake in the game.
  *
  * Fields:
@@ -15,6 +16,7 @@
  *   willMoveThisTick  - True if the snake will move in the current tick
  */
 public class Snake {
+
     int id;                              // Unique identifier of the snake
     MyDoublyLinkedList body = new MyDoublyLinkedList(); // Body cells (custom list)
     int speed;                           // Speed factor 1-5 (1 = fastest, 5 = slowest)
@@ -27,11 +29,13 @@ public class Snake {
 
     /**
      * Constructor: Snake
+     *
      * Parameters:
      *   id    - unique identifier of the snake
      *   x     - initial x coordinate of the head
      *   y     - initial y coordinate of the head
      *   speed - speed factor (1-5)
+     *
      * Returns: nothing (constructor)
      *
      * What it does:
@@ -39,30 +43,35 @@ public class Snake {
      *   2. Adds the initial head cell to the body.
      */
     Snake(int id, int x, int y, int speed) {
-       
+        this.id = id;
+        this.speed = speed;
+        body.addFirst(new int[]{x, y});
     }
 
     /**
      * Method: head
+     *
      * Parameters: none
      * Returns: int[] - the (x, y) coordinates of the snake's head
      *
      * What it does:
      *   Returns the first cell of the body list (the head).
      */
-    int[] head() { 
-    	return new int[2];
+    int[] head() {
+        return body.getFirst();
     }
 
     /**
      * Method: tail
+     *
      * Parameters: none
      * Returns: int[] - the (x, y) coordinates of the snake's tail
      *
      * What it does:
      *   Returns the last cell of the body list (the tail).
      */
-    int[] tail() { 
-    	return new int[2];
+    int[] tail() {
+        return body.getLast();
     }
+
 }
