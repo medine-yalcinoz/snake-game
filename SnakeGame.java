@@ -162,7 +162,41 @@ public class SnakeGame {
      */
     static void initialize() {
     	
-    	
+        // 1. Mark every cell as empty
+        for (int x = 0; x < WIDTH; x++) {
+            for (int y = 0; y < HEIGHT; y++) {
+                occupancy[x][y] = -1;
+            }
+        }
+
+        // 2. Available snake characters
+        char[] characters = {'#', '*', '-'};
+
+        // 3. Create snakes at random empty positions
+        for (int i = 0; i < SNAKE_COUNT; i++) {
+
+            int x;
+            int y;
+
+            do {
+                x = rnd.nextInt(WIDTH);
+                y = rnd.nextInt(HEIGHT);
+            } while (occupancy[x][y] != -1);
+
+            int speed = rnd.nextInt(MAX_SPEED) + 1;
+
+            Snake snake = new Snake(i, x, y, speed);
+            snake.character = characters[rnd.nextInt(characters.length)];
+
+            snakes.add(snake);
+            occupancy[x][y] = i;
+        }
+
+        // 4. Generate food and calculate scores
+        generateFood();
+        updateScores();
+
+        // 5. Record start time
         startTime = System.currentTimeMillis();
 
         // Log the initial state
@@ -188,7 +222,42 @@ public class SnakeGame {
 -   3. Stores the result in the global 'food' array.
      */
     static void generateFood() {
+    	
+    	int x = 0;
+        int y = 0;
+        boolean found = false;
 
+        // Try 30 random positions
+        for (int i = 0; i < 30; i++) {
+
+            x = rnd.nextInt(WIDTH);
+            y = rnd.nextInt(HEIGHT);
+
+            if (occupancy[x][y] == -1) {
+                found = true;
+                break;
+            }
+        }
+
+        // If random attempts fail, search the whole grid
+        if (!found) {
+            for (int i = 0; i < WIDTH && !found; i++) {
+                for (int j = 0; j < HEIGHT; j++) {
+
+                    if (occupancy[i][j] == -1) {
+                        x = i;
+                        y = j;
+                        found = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (found) {
+            food[0] = x;
+            food[1] = y;
+        }
     }
 
     // ==================== SCORE MAP ====================
@@ -206,7 +275,33 @@ public class SnakeGame {
      *
      */
     static void updateScores() {
+    	
+    	int maxDist = (WIDTH - 1) + (HEIGHT - 1);
 
+        for (int x = 0; x < WIDTH; x++) {
+            for (int y = 0; y < HEIGHT; y++) {
+
+                // Occupied cells have zero score
+                if (occupancy[x][y] != -1) {
+                    scoreMap[x][y] = 0;
+                }
+
+                // Food cell has zero score
+                else if (x == food[0] && y == food[1]) {
+                    scoreMap[x][y] = 0;
+                }
+
+                // Calculate Manhattan distance and score
+                else {
+                    int dist = Math.abs(x - food[0])
+                             + Math.abs(y - food[1]);
+
+                    scoreMap[x][y] = (int) Math.round(
+                        100.0 * (maxDist - dist) / maxDist
+                    );
+                }
+            }
+        }
     }
 
     // ==================== BFS ====================
@@ -475,7 +570,8 @@ public class SnakeGame {
                 if (x == food[0] && y == food[1]) {
                     sb.append("O");
                 } else if (occupancy[x][y] != -1) {
-                	
+                	int snakeId = occupancy[x][y];
+                    sb.append(snakes.get(snakeId).character);
                 } else {
                     sb.append(" ");
                 }
@@ -493,6 +589,15 @@ public class SnakeGame {
 
         // Step 5: log per-tick debug info
         log("[TICK] Time: " + (elapsedMs / 1000.0) + " s");
+        
+        log("Food: (" + food[0] + "," + food[1] + ")");
+
+        for (Snake s : snakes) {
+            log("Snake " + s.id
+                + " | speed=" + s.speed
+                + " | score=" + s.score
+                + " | alive=" + s.alive);
+        }
     }
 
     // ==================== FINAL RESULTS ====================
